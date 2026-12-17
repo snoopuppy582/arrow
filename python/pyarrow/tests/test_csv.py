@@ -836,9 +836,9 @@ class BaseCSVTableRead(BaseTestCSV):
     def test_file_object(self):
         data = b"a,b\n1,2\n"
         expected_data = {'a': [1], 'b': [2]}
-        bio = io.BytesIO(data)
-        table = self.read_csv(bio)
-        assert table.to_pydict() == expected_data
+        for file_class in (io.BytesIO, pa.BufferReader):
+            table = self.read_csv(file_class(data))
+            assert table.to_pydict() == expected_data
         # Text files not allowed
         sio = io.StringIO(data.decode())
         with pytest.raises(TypeError):
@@ -1702,11 +1702,11 @@ class BaseStreamingCSVRead(BaseTestCSV):
     def test_file_object(self):
         data = b"a,b\n1,2\n3,4\n"
         expected_data = {'a': [1, 3], 'b': [2, 4]}
-        bio = io.BytesIO(data)
-        reader = self.open_csv(bio)
         expected_schema = pa.schema([('a', pa.int64()),
                                      ('b', pa.int64())])
-        self.check_reader(reader, expected_schema, [expected_data])
+        for file_class in (io.BytesIO, pa.BufferReader):
+            reader = self.open_csv(file_class(data))
+            self.check_reader(reader, expected_schema, [expected_data])
 
     def test_header(self):
         rows = b"abc,def,gh\n"

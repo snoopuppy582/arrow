@@ -380,9 +380,9 @@ class BaseTestJSONRead(BaseTestJSON):
     def test_file_object(self):
         data = b'{"a": 1, "b": 2}\n'
         expected_data = {'a': [1], 'b': [2]}
-        bio = io.BytesIO(data)
-        table = self.read_json(bio)
-        assert table.to_pydict() == expected_data
+        for file_class in (io.BytesIO, pa.BufferReader):
+            table = self.read_json(file_class(data))
+            assert table.to_pydict() == expected_data
         # Text files not allowed
         sio = io.StringIO(data.decode())
         with pytest.raises(TypeError):
@@ -438,11 +438,11 @@ class BaseTestStreamingJSONRead(BaseTestJSON):
     def test_file_object(self):
         data = b'{"a": 1, "b": 2}\n'
         expected_data = {'a': [1], 'b': [2]}
-        bio = io.BytesIO(data)
-        reader = self.open_json(bio)
         expected_schema = pa.schema([('a', pa.int64()),
                                      ('b', pa.int64())])
-        self.check_reader(reader, expected_schema, [expected_data])
+        for file_class in (io.BytesIO, pa.BufferReader):
+            reader = self.open_json(file_class(data))
+            self.check_reader(reader, expected_schema, [expected_data])
 
     def test_bad_first_chunk(self):
         bad_first_chunk = b'{"i": 0            }\n{"i": 1}'

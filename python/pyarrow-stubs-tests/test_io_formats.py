@@ -270,6 +270,18 @@ def test_csv_and_json() -> None:
         pa_json.ParseOptions(unexpected_field_behavior="foo")  # type: ignore[arg-type]
 
 
+def test_native_file_sources() -> None:
+    csv_source: pa.NativeFile = pa.BufferReader(b"a,b\n1,2\n")
+    check(assert_type(csv.read_csv(csv_source), pa.Table), pa.Table)
+    csv_source.seek(0)
+    check(assert_type(csv.open_csv(csv_source).read_all(), pa.Table), pa.Table)
+
+    json_source: pa.NativeFile = pa.BufferReader(b'{"a": 1, "b": 2}\n')
+    check(assert_type(pa_json.read_json(json_source), pa.Table), pa.Table)
+    json_source.seek(0)
+    check(assert_type(pa_json.open_json(json_source).read_all(), pa.Table), pa.Table)
+
+
 def test_feather() -> None:
     table = pa.table({"a": [1, 2]})
     sink = pa.BufferOutputStream()
